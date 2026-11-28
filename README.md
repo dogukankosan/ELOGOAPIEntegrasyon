@@ -5,7 +5,8 @@
 ![Issues](https://img.shields.io/github/issues/dogukankosan/ELOGOAPIEntegrasyon)
 ![Last Commit](https://img.shields.io/github/last-commit/dogukankosan/ELOGOAPIEntegrasyon)
 
-<img width="1600" height="739" alt="9ab4e47a-c6d5-4752-8a1d-741a701b1743" src="https://github.com/user-attachments/assets/eb75e6dc-cb6e-45ff-b610-f7bacf2dc954" />
+<img width="1890" height="886" alt="projectUI" src="https://github.com/user-attachments/assets/30b02628-3e98-4b40-97c1-c48a9fb7f202" />
+
 
 
 > **EBelge Entegrasyon**, e-Logo üzerinden kesilen e-Arşiv ve e-Fatura belgelerini otomatik olarak Logo Bulut ERP'ye aktaran, ASP.NET Core tabanlı bir ara katman entegrasyon sistemidir.
