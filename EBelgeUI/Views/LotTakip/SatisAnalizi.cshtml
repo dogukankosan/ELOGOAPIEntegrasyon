@@ -1,0 +1,480 @@
+@{
+    ViewData["Title"] = "Satış Analizi";
+    ViewData["ActiveMenu"] = "SatisAnalizi";
+}
+
+<style>
+    :root {
+        --primary: #1a73e8;
+        --success: #188038;
+        --success-light: #e6f4ea;
+        --danger: #c62828;
+        --danger-light: #fce8e6;
+        --warning: #e65100;
+        --warning-light: #fff3e0;
+        --border: #e0e0e0;
+        --shadow: 0 2px 12px rgba(0,0,0,0.08);
+        --radius: 12px;
+    }
+
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .summary-card {
+        background: white;
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+        padding: 14px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+        .summary-card .s-val {
+            font-size: 1.2rem;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+
+        .summary-card .s-lbl {
+            font-size: 0.73rem;
+            color: #666;
+            font-weight: 600;
+        }
+
+        .summary-card .s-sub {
+            font-size: 0.68rem;
+            color: #999;
+        }
+
+        .summary-card.c-primary { border-top: 4px solid var(--primary); }
+        .summary-card.c-success { border-top: 4px solid var(--success); }
+        .summary-card.c-warning { border-top: 4px solid var(--warning); }
+        .summary-card.c-purple { border-top: 4px solid #7c4dff; }
+        .summary-card.c-teal { border-top: 4px solid #00897b; }
+
+    .filter-card, .table-card {
+        background: white;
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+        margin-bottom: 16px;
+    }
+
+        .filter-card .card-body {
+            padding: 14px 18px;
+        }
+
+    .quick-range {
+        font-size: 0.72rem;
+        padding: 2px 10px;
+        border-radius: 20px;
+    }
+
+    .nav-tabs .nav-link {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #555;
+    }
+
+        .nav-tabs .nav-link.active {
+            color: var(--primary);
+        }
+
+    table.dataTable thead th, table.ozet-table thead th {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        color: #555;
+        background: #f8f9fa;
+        white-space: nowrap;
+        padding: 10px 12px;
+    }
+
+    table.dataTable tbody td, table.ozet-table tbody td, table.ozet-table tfoot td {
+        font-size: 0.8rem;
+        vertical-align: middle;
+        padding: 8px 12px;
+    }
+
+    table.ozet-table tfoot td {
+        font-weight: 800;
+        background: #f8f9fa;
+        border-top: 2px solid #dee2e6;
+    }
+
+    tr.tiklanir {
+        cursor: pointer;
+    }
+
+        tr.tiklanir:hover td {
+            background: #f0f7ff !important;
+        }
+
+    .kar-pos { color: var(--success); font-weight: 700; }
+    .kar-neg { color: var(--danger); font-weight: 700; }
+
+    .badge-iade {
+        background: var(--danger-light);
+        color: var(--danger);
+        font-size: 0.68rem;
+        padding: 2px 7px;
+        border-radius: 20px;
+        font-weight: 700;
+    }
+
+    .badge-maliyetsiz {
+        background: var(--warning-light);
+        color: var(--warning);
+        font-size: 0.68rem;
+        padding: 2px 7px;
+        border-radius: 20px;
+        font-weight: 700;
+    }
+
+    #loadingBox {
+        text-align: center;
+        padding: 60px 0;
+    }
+</style>
+
+<!-- FİLTRE -->
+<div class="filter-card">
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label" style="font-size:0.75rem;font-weight:600;color:#555;">Başlangıç <span style="color:red">*</span></label>
+                <input type="date" id="baslangic" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" style="font-size:0.75rem;font-weight:600;color:#555;">Bitiş <span style="color:red">*</span></label>
+                <input type="date" id="bitis" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-1">
+                <button class="btn btn-primary btn-sm w-100" onclick="loadData()" style="font-size:0.78rem;">🔍 Getir</button>
+            </div>
+            <div class="col-md-5 d-flex gap-1 flex-wrap">
+                <button class="btn btn-outline-primary quick-range" onclick="aralik('buay')">Bu Ay</button>
+                <button class="btn btn-outline-primary quick-range" onclick="aralik('gecenay')">Geçen Ay</button>
+                <button class="btn btn-outline-primary quick-range" onclick="aralik('son3')">Son 3 Ay</button>
+                <button class="btn btn-outline-primary quick-range" onclick="aralik('buyil')">Bu Yıl</button>
+            </div>
+            <div class="col-md-2 d-flex justify-content-end">
+                <button class="btn btn-outline-warning btn-sm" onclick="cacheSifirla()" style="font-size:0.78rem;">🔄 Cache Sıfırla</button>
+            </div>
+        </div>
+        <div class="text-muted mt-2" style="font-size:0.7rem;">
+            Seri takipli ürünlerin satış (perakende/toptan) ve satış iade hareketleri. Tutarlar <b>KDV hariç</b>.
+            Kâr = satış tutarı − o seri numarasının alış tutarı. İadeler iade tarihinin dönemine eksi olarak yazılır.
+        </div>
+    </div>
+</div>
+
+<div id="loadingBox" style="display:none;">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="mt-3 text-muted" style="font-size:.85rem;">Logo ERP'den satış hareketleri çekiliyor, lütfen bekleyin...</p>
+</div>
+<div id="errorBox" class="alert alert-danger" style="display:none;"></div>
+
+<div id="sonucAlani" style="display:none;">
+    <!-- ÖZET KARTLAR -->
+    <div class="summary-grid">
+        <div class="summary-card c-primary">
+            <div class="s-val" id="sAdet" style="color:var(--primary)">0</div>
+            <div class="s-lbl">📦 Satış Adedi (net)</div>
+        </div>
+        <div class="summary-card c-purple">
+            <div class="s-val" id="sSatis" style="color:#7c4dff">0</div>
+            <div class="s-lbl">💰 Satış Tutarı</div>
+        </div>
+        <div class="summary-card c-teal">
+            <div class="s-val" id="sMaliyet" style="color:#00897b">0</div>
+            <div class="s-lbl">🛒 Maliyet</div>
+        </div>
+        <div class="summary-card c-success" id="sKarCard">
+            <div class="s-val" id="sKar">0</div>
+            <div class="s-lbl">📈 Kâr</div>
+            <div class="s-sub" id="sKarOrani"></div>
+        </div>
+        <div class="summary-card c-warning" id="sMaliyetsizCard">
+            <div class="s-val" id="sMaliyetsiz" style="color:var(--warning)">0</div>
+            <div class="s-lbl">⚠️ Alış Kaydı Bulunamayan</div>
+            <div class="s-sub">Kâr hesabına dahil edilmedi</div>
+        </div>
+    </div>
+
+    <!-- SEKMELER -->
+    <div class="table-card">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 px-3 pt-3">
+            <ul class="nav nav-tabs border-0" role="tablist">
+                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabAy" type="button">📅 Ay Bazlı</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabAmbar" type="button">🏭 Ambar Bazlı</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabOzelKod" type="button">🏷️ Özel Kod Bazlı</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabDetay" type="button" id="detayTabBtn">📋 Detay</button></li>
+            </ul>
+            <button class="btn btn-outline-secondary btn-sm" onclick="exportExcel()" style="font-size:0.78rem;">📊 Excel</button>
+        </div>
+        <div class="tab-content p-3">
+            <div class="tab-pane fade show active" id="tabAy">
+                <div class="table-responsive"><table class="table ozet-table mb-0" id="tblAy"></table></div>
+            </div>
+            <div class="tab-pane fade" id="tabAmbar">
+                <div class="text-muted mb-2" style="font-size:0.72rem;">Satıra tıklayınca o ambarın detayı açılır.</div>
+                <div class="table-responsive"><table class="table ozet-table mb-0" id="tblAmbar"></table></div>
+            </div>
+            <div class="tab-pane fade" id="tabOzelKod">
+                <div class="text-muted mb-2" style="font-size:0.72rem;">Satıra tıklayınca o özel kodun detayı açılır.</div>
+                <div class="table-responsive"><table class="table ozet-table mb-0" id="tblOzelKod"></table></div>
+            </div>
+            <div class="tab-pane fade" id="tabDetay">
+                <div class="table-responsive">
+                    <table id="tblDetay" class="display table table-hover mb-0" style="width:100%">
+                        <thead>
+                            <tr>
+                                <th>Tarih</th>
+                                <th>Fiş No</th>
+                                <th>Seri No</th>
+                                <th>Malzeme Kodu</th>
+                                <th>Malzeme Adı</th>
+                                <th>Özel Kod</th>
+                                <th>Ambar</th>
+                                <th>Cari</th>
+                                <th>Satış Elemanı</th>
+                                <th class="text-end">Adet</th>
+                                <th class="text-end">Satış</th>
+                                <th class="text-end">Maliyet</th>
+                                <th class="text-end">Kâr</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="/thema/assets/js/plugin/datatables/datatables.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        var veri = null;
+        var dtDetay = null;
+        var AYLAR = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+
+        function esc(s) { var d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; }
+        function fmt(n) { return (parseFloat(n) || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+        function fmtAdet(n) { return (parseFloat(n) || 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 }); }
+        function fmtTL(n) { return fmt(n) + ' ₺'; }
+        function fmtTarih(v) { if (!v) return '-'; var d = new Date(v); return isNaN(d) ? v : d.toLocaleDateString('tr-TR'); }
+        function karHtml(n) { var v = parseFloat(n) || 0; return '<span class="' + (v >= 0 ? 'kar-pos' : 'kar-neg') + '">' + fmt(v) + '</span>'; }
+        function ayAdi(key) {
+            var m = /^(\d{4})-(\d{2})$/.exec(key || '');
+            return m ? AYLAR[parseInt(m[2], 10) - 1] + ' ' + m[1] : key;
+        }
+        function isoTarih(d) {
+            var y = d.getFullYear(), m = ('0' + (d.getMonth() + 1)).slice(-2), g = ('0' + d.getDate()).slice(-2);
+            return y + '-' + m + '-' + g;
+        }
+
+        // ── HIZLI TARİH ARALIĞI ───────────────────────────────
+        function aralik(tip) {
+            var bugun = new Date(), bas, bit = bugun;
+            if (tip === 'buay')    bas = new Date(bugun.getFullYear(), bugun.getMonth(), 1);
+            if (tip === 'gecenay') { bas = new Date(bugun.getFullYear(), bugun.getMonth() - 1, 1); bit = new Date(bugun.getFullYear(), bugun.getMonth(), 0); }
+            if (tip === 'son3')    bas = new Date(bugun.getFullYear(), bugun.getMonth() - 2, 1);
+            if (tip === 'buyil')   bas = new Date(bugun.getFullYear(), 0, 1);
+            document.getElementById('baslangic').value = isoTarih(bas);
+            document.getElementById('bitis').value = isoTarih(bit);
+            loadData();
+        }
+
+        // ── VERİ YÜKLE ────────────────────────────────────────
+        function loadData() {
+            var bas = document.getElementById('baslangic').value;
+            var bit = document.getElementById('bitis').value;
+            if (!bas || !bit) { Swal.fire('Uyarı', 'Başlangıç ve bitiş tarihi seçin.', 'warning'); return; }
+            if (bit < bas) { Swal.fire('Uyarı', 'Bitiş tarihi başlangıçtan önce olamaz.', 'warning'); return; }
+
+            document.getElementById('loadingBox').style.display = 'block';
+            document.getElementById('errorBox').style.display = 'none';
+            document.getElementById('sonucAlani').style.display = 'none';
+
+            fetch('/LotTakip/GetSatisAnalizi?baslangic=' + bas + '&bitis=' + bit)
+            .then(r => r.json())
+            .then(resp => {
+                document.getElementById('loadingBox').style.display = 'none';
+                if (!resp.success) {
+                    document.getElementById('errorBox').textContent = resp.message || 'Veri alınamadı.';
+                    document.getElementById('errorBox').style.display = 'block';
+                    return;
+                }
+                veri = resp.data;
+                document.getElementById('sonucAlani').style.display = 'block';
+                renderOzet(veri.toplam);
+                renderGrup('tblAy', 'Ay', veri.ayBazli, ayAdi, null);
+                renderGrup('tblAmbar', 'Ambar', veri.ambarBazli, null, 6);
+                renderGrup('tblOzelKod', 'Özel Kod', veri.ozelKodBazli, null, 5);
+                renderDetay(veri.satirlar || []);
+            })
+            .catch(e => {
+                document.getElementById('loadingBox').style.display = 'none';
+                document.getElementById('errorBox').textContent = 'Bağlantı hatası: ' + e.message;
+                document.getElementById('errorBox').style.display = 'block';
+            });
+        }
+
+        function renderOzet(t) {
+            document.getElementById('sAdet').textContent = fmtAdet(t.adet);
+            document.getElementById('sSatis').textContent = fmtTL(t.satisTutari);
+            document.getElementById('sMaliyet').textContent = fmtTL(t.maliyet);
+            var karEl = document.getElementById('sKar');
+            karEl.textContent = fmtTL(t.kar);
+            karEl.style.color = t.kar >= 0 ? 'var(--success)' : 'var(--danger)';
+            document.getElementById('sKarCard').style.borderTopColor = t.kar >= 0 ? 'var(--success)' : 'var(--danger)';
+            document.getElementById('sKarOrani').textContent = 'Kâr oranı: %' + fmt(t.karOrani);
+            document.getElementById('sMaliyetsiz').textContent = fmtAdet(t.maliyetsizAdet);
+            document.getElementById('sMaliyetsizCard').style.display = t.maliyetsizAdet > 0 ? 'flex' : 'none';
+        }
+
+        // ── GRUP TABLOSU (ay / ambar / özel kod) ──────────────
+        // detayKolon: satıra tıklayınca detay tablosunda filtrelenecek kolon indeksi
+        function renderGrup(tabloId, baslik, liste, etiketFn, detayKolon) {
+            liste = liste || [];
+            var html = '<thead><tr><th>' + esc(baslik) + '</th>' +
+                '<th class="text-end">Adet</th><th class="text-end">Satış Tutarı</th>' +
+                '<th class="text-end">Maliyet</th><th class="text-end">Kâr</th>' +
+                '<th class="text-end">Kâr %</th><th class="text-end">Satış Payı %</th></tr></thead><tbody>';
+            var toplamSatis = liste.reduce((a, g) => a + (g.satisTutari || 0), 0);
+            if (!liste.length) html += '<tr><td colspan="7" class="text-center text-muted">Bu aralıkta satış yok.</td></tr>';
+            liste.forEach(function(g) {
+                var etiket = etiketFn ? etiketFn(g.anahtar) : g.anahtar;
+                var pay = toplamSatis ? (g.satisTutari / toplamSatis * 100) : 0;
+                var uyari = g.maliyetsizAdet > 0 ? ' <span class="badge-maliyetsiz" title="Alış kaydı bulunamayan satır">⚠ ' + g.maliyetsizAdet + '</span>' : '';
+                html += '<tr' + (detayKolon != null ? ' class="tiklanir" data-anahtar="' + esc(g.anahtar) + '"' : '') + '>' +
+                    '<td class="fw-bold">' + esc(etiket) + uyari + '</td>' +
+                    '<td class="text-end">' + fmtAdet(g.adet) + '</td>' +
+                    '<td class="text-end">' + fmt(g.satisTutari) + '</td>' +
+                    '<td class="text-end">' + fmt(g.maliyet) + '</td>' +
+                    '<td class="text-end">' + karHtml(g.kar) + '</td>' +
+                    '<td class="text-end">%' + fmt(g.karOrani) + '</td>' +
+                    '<td class="text-end">%' + fmt(pay) + '</td></tr>';
+            });
+            var t = veri.toplam;
+            html += '</tbody><tfoot><tr><td>TOPLAM</td>' +
+                '<td class="text-end">' + fmtAdet(t.adet) + '</td>' +
+                '<td class="text-end">' + fmt(t.satisTutari) + '</td>' +
+                '<td class="text-end">' + fmt(t.maliyet) + '</td>' +
+                '<td class="text-end">' + karHtml(t.kar) + '</td>' +
+                '<td class="text-end">%' + fmt(t.karOrani) + '</td>' +
+                '<td class="text-end">%100,00</td></tr></tfoot>';
+            var tbl = document.getElementById(tabloId);
+            tbl.innerHTML = html;
+            if (detayKolon != null) {
+                tbl.querySelectorAll('tr.tiklanir').forEach(function(tr) {
+                    tr.addEventListener('click', function() { detayaGit(detayKolon, tr.getAttribute('data-anahtar')); });
+                });
+            }
+        }
+
+        function detayaGit(kolon, anahtar) {
+            if (!dtDetay) return;
+            dtDetay.columns().search('');
+            var bos = anahtar.startsWith('(');   // "(Ambar yok)" / "(Özel kod yok)"
+            var regex = bos ? '^-?$' : '^' + $.fn.dataTable.util.escapeRegex(anahtar) + '$';
+            dtDetay.column(kolon).search(regex, true, false).draw();
+            bootstrap.Tab.getOrCreateInstance(document.getElementById('detayTabBtn')).show();
+        }
+
+        // ── DETAY TABLOSU ─────────────────────────────────────
+        function renderDetay(satirlar) {
+            if (dtDetay) { dtDetay.destroy(); dtDetay = null; }
+            var tbody = document.querySelector('#tblDetay tbody');
+            tbody.innerHTML = '';
+            var parca = [];
+            satirlar.forEach(function(r) {
+                var maliyet = r.maliyet == null
+                    ? '<span class="badge-maliyetsiz">Alış yok</span>'
+                    : fmt(r.maliyet);
+                parca.push('<tr>' +
+                    '<td data-order="' + esc(r.tarih || '') + '">' + fmtTarih(r.tarih) + (r.iade ? ' <span class="badge-iade">İade</span>' : '') + '</td>' +
+                    '<td><small style="font-family:monospace;">' + esc(r.fisNo || '-') + '</small></td>' +
+                    '<td><small style="font-family:monospace;font-weight:700;">' + esc(r.seriNo || '-') + '</small></td>' +
+                    '<td><small style="font-family:monospace;">' + esc(r.malzemeKodu || '-') + '</small></td>' +
+                    '<td><small>' + esc(r.malzemeAdi || '-') + '</small></td>' +
+                    '<td>' + esc((r.ozelKod || '').trim() || '-') + '</td>' +
+                    '<td>' + esc((r.ambar || '').trim() || '-') + '</td>' +
+                    '<td><small>' + esc(r.cariUnvani || '-') + '</small></td>' +
+                    '<td><small>' + esc(r.satisElemani || '-') + '</small></td>' +
+                    '<td class="text-end">' + fmtAdet(r.miktar) + '</td>' +
+                    '<td class="text-end">' + fmt(r.satisTutari) + '</td>' +
+                    '<td class="text-end">' + maliyet + '</td>' +
+                    '<td class="text-end">' + (r.maliyet == null ? '-' : karHtml(r.kar)) + '</td>' +
+                    '</tr>');
+            });
+            tbody.innerHTML = parca.join('');
+            dtDetay = $('#tblDetay').DataTable({
+                pageLength: 25,
+                order: [[0, 'asc']],
+                language: { url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/tr.json' },
+                columnDefs: [{ className: 'text-end', targets: [9, 10, 11, 12] }],
+                buttons: [{
+                    extend: 'excel', text: 'Excel', title: 'Satis Analizi Detay',
+                    exportOptions: { format: { body: function(d) { return d ? String(d).replace(/<[^>]*>/g, '').trim() : ''; } } }
+                }]
+            });
+        }
+
+        // ── EXCEL ─────────────────────────────────────────────
+        // Aktif sekmeyi indirir. Özet tablolar tablodan, detay DataTables üzerinden.
+        function exportExcel() {
+            if (!veri) return;
+            var aktif = document.querySelector('.tab-pane.active');
+            if (aktif && aktif.id === 'tabDetay') { if (dtDetay) dtDetay.button(0).trigger(); return; }
+            var tbl = aktif ? aktif.querySelector('table') : null;
+            if (!tbl || tbl.querySelector('td[colspan]')) { Swal.fire('Uyarı', 'Dışa aktarılacak veri yok.', 'warning'); return; }
+            var tmp = $(tbl).clone().attr('id', 'tmpExcel').css('display', 'none').appendTo('body');
+            var dt = tmp.DataTable({ paging: false, ordering: false, searching: false, info: false,
+                buttons: [{ extend: 'excel', title: 'Satis Analizi - ' + aktif.id.replace('tab', ''), footer: true,
+                    exportOptions: { format: { body: function(d) { return d ? String(d).replace(/<[^>]*>/g, '').replace(/⚠\s*\d+/g, '').trim() : ''; } } } }] });
+            dt.button(0).trigger();
+            setTimeout(function() { dt.destroy(); tmp.remove(); }, 1000);
+        }
+
+        function cacheSifirla() {
+            Swal.fire({
+                title: 'Cache Sıfırlansın mı?',
+                html: "Logo ERP'den güncel veriler çekilecek.",
+                icon: 'question', showCancelButton: true,
+                confirmButtonColor: '#e65100', cancelButtonColor: '#757575',
+                confirmButtonText: 'Evet, Sıfırla', cancelButtonText: 'İptal', reverseButtons: true
+            }).then(function(result) {
+                if (!result.isConfirmed) return;
+                fetch('/LotTakip/CacheSifirla', { method: 'POST' })
+                .then(r => r.json())
+                .then(function(data) {
+                    if (data.success) loadData();
+                    else Swal.fire('Hata', data.message || 'Sıfırlanamadı.', 'error');
+                })
+                .catch(function() { Swal.fire('Hata', 'Bağlantı hatası.', 'error'); });
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Gizli sekmede kurulan tablonun kolon genişliklerini düzelt
+            document.getElementById('detayTabBtn').addEventListener('shown.bs.tab', function() {
+                if (dtDetay) dtDetay.columns.adjust();
+            });
+            aralik('buay');
+        });
+    </script>
+}
