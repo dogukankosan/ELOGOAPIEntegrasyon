@@ -5,7 +5,7 @@
 ![Issues](https://img.shields.io/github/issues/dogukankosan/ELOGOAPIEntegrasyon)
 ![Last Commit](https://img.shields.io/github/last-commit/dogukankosan/ELOGOAPIEntegrasyon)
 
-<img width="1890" height="886" alt="projectUI" src="https://github.com/user-attachments/assets/30b02628-3e98-4b40-97c1-c48a9fb7f202" />
+<img width="1890" height="886" alt="projectUI" src="https://github.com/user-attachments/assets/c86319b1-0fe0-4dd1-b824-dc460d3e4f4c" />
 
 
 
